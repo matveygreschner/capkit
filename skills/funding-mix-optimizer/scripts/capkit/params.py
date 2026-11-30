@@ -36,13 +36,13 @@ PARAMS: Dict[str, Dict[str, Any]] = {
     "ca_cfdl_max_amount": {
         "value": 500_000, "unit": "USD",
         "desc": "California commercial financing disclosures apply to offers of $500,000 or less",
-        "source": "Cal. Fin. Code 22800-22805; 10 CCR 900 et seq.", "verified_on": "2026-11-26",
-        "status": "verify"},
+        "source": "Cal. Fin. Code 22800-22807; 10 CCR 900 et seq.", "verified_on": "2026-11-30",
+        "status": "verified"},
     "ny_cfdl_max_amount": {
         "value": 2_500_000, "unit": "USD",
         "desc": "New York Commercial Finance Disclosure Law applies to offers of $2,500,000 or less",
-        "source": "N.Y. Fin. Serv. Law 801-812; 23 NYCRR Part 600", "verified_on": "2026-11-26",
-        "status": "verify"},
+        "source": "N.Y. Fin. Serv. Law 801-812; 23 NYCRR Part 600", "verified_on": "2026-11-30",
+        "status": "verified"},
     "ca_apr_methods": {
         "value": ["actuarial", "us_rule"], "unit": "",
         "desc": "California allows the APR to be computed by either Appendix J method",
@@ -52,20 +52,20 @@ PARAMS: Dict[str, Dict[str, Any]] = {
     "sba_guaranty_share_small": {
         "value": 0.85, "unit": "share",
         "desc": "SBA guaranty share for 7(a) loans of $150,000 or less",
-        "source": "15 U.S.C. 636(a)(2)", "verified_on": "2026-11-26", "status": "verify"},
+        "source": "15 U.S.C. 636(a)(2)", "verified_on": "2026-11-30", "status": "verified"},
     "sba_guaranty_share_large": {
         "value": 0.75, "unit": "share",
         "desc": "SBA guaranty share for 7(a) loans above $150,000",
-        "source": "15 U.S.C. 636(a)(2)", "verified_on": "2026-11-26", "status": "verify"},
+        "source": "15 U.S.C. 636(a)(2)", "verified_on": "2026-11-30", "status": "verified"},
     "sba_fee_ceiling": {
         "value": [(150_000, 0.02), (700_000, 0.03), (float("inf"), 0.035)], "unit": "share of guaranteed portion",
         "desc": "Statutory ceiling on the upfront guaranty fee by loan amount (up to the bound), as a "
                 "share of the guaranteed portion; plus 0.25% on guaranteed portion above $1,000,000",
-        "source": "15 U.S.C. 636(a)(18)(A)", "verified_on": "2026-11-26", "status": "verify"},
+        "source": "15 U.S.C. 636(a)(18)(A)", "verified_on": "2026-11-30", "status": "verified"},
     "sba_fee_ceiling_extra_over_1m": {
         "value": 0.0025, "unit": "share of guaranteed portion above $1,000,000",
         "desc": "Additional upfront fee ceiling on the part of the guaranteed portion above $1,000,000",
-        "source": "15 U.S.C. 636(a)(18)(A)(iv)", "verified_on": "2026-11-26", "status": "verify"},
+        "source": "15 U.S.C. 636(a)(18)(A)(iv)", "verified_on": "2026-11-30", "status": "verified"},
     "sba_fee_fy": {
         "value": {
             2026: {"short_term": 0.0025, "tiers": [(150_000, 0.02), (700_000, 0.03), (5_000_000, 0.035)],
@@ -87,8 +87,8 @@ PARAMS: Dict[str, Dict[str, Any]] = {
         "value": [(50_000, 0.065), (250_000, 0.060), (350_000, 0.045), (float("inf"), 0.030)],
         "unit": "over Prime",
         "desc": "Maximum variable-rate spread over Prime by loan amount (up to the bound)",
-        "source": "SBA SOP 50 10 8 (effective June 1, 2025), maximum allowable interest rates",
-        "verified_on": "2026-11-26", "status": "verify"},
+        "source": "SBA SOP 50 10 8.1 (effective Oct 1, 2026), maximum allowable interest rates",
+        "verified_on": "2026-11-30", "status": "verified"},
 
     # ---------------- Market rates (placeholders; live.py can fetch current values) ----------------
     "prime_rate": {
