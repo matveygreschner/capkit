@@ -6,9 +6,8 @@ provider's responsibility.
 ## Coverage
 - **California:** offers of **$500,000 or less** (Fin. Code §22800(n)). Exempt: depository
   institutions, real-estate-secured transactions, providers making one transaction (or five
-  incidental ones) in 12 months, and certain vehicle dealer and rental deals, and lenders regulated under the federal Farm Credit Act
-  (§22801). §921 says how
-  offer size is measured.
+  incidental ones) in 12 months, certain vehicle dealer and rental deals, and lenders regulated
+  under the federal Farm Credit Act (§22801). §921 says how offer size is measured.
 - **New York:** offers of **$2,500,000 or less** (23 NYCRR 600.19). The amount is the credit limit for
   open-end financing and the amount financed otherwise. Asset-based lending and factoring have their
   own tests.
