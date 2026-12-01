@@ -78,8 +78,8 @@ A holiday that falls on a Saturday is not observed on Friday, so ACH debits stil
 
 ## SBA 7(a) specifics
 
-- **Rate.** Prime plus the SOP 50 10 maximum spread for the loan size (6.5% ≤ $50,000; 6.0% to
-  $250,000; 4.5% to $350,000; 3.0% above). These are `verify` parameters.
+- **Rate.** Prime plus the SOP 50 10 8.1 maximum spread for the loan size (6.5% ≤ $50,000; 6.0% to
+  $250,000; 4.5% to $350,000; 3.0% above), checked 2026-11-30.
 - **Upfront guaranty fee.** Fiscal-year rate × the **guaranteed portion**: 85% of the loan at or below
   $150,000, 75% above. It is not charged on the face amount. Every stored rate is tested against the
   statutory ceiling of 15 U.S.C. 636(a)(18)(A): 2% / 3% / 3.5% of the guaranteed portion by size, plus

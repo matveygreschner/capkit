@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- California SB 362: the disclosure rules now cover Fin. Code 22806, in force January 1, 2026. Any rate or
+  charge a provider states must come with the APR, and "interest" and "rate" must not mislead. The CA citation
+  is now 22800-22807.
+- Farm Credit Act lenders added to the California exemptions.
+- California tolerance note: 10 CCR 955(a) counts only an understated APR. No change to results.
+- SBA spread source is now SOP 50 10 8.1, effective Oct 1, 2026. State caps, SBA guaranty shares, fee ceilings
+  and the spread table are marked verified, checked 2026-11-30.
+
 ## 0.3.0
 
 - Corrections that change a reported figure (each earlier figure was wrong):
