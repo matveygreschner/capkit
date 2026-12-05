@@ -51,7 +51,11 @@ Args: `discount`=0.02, `discount_days`=10, `net_days`=30
 
 Generate the formula-driven Excel / Google Sheets workbook (and a .cells.json map beside it).
 Refuses a directory or a symbolic link (even a dangling one), and refuses to replace an existing file
-unless ``force`` is true.
+unless ``force`` is true. The files are built in a scratch folder beside the target and then placed with
+an exclusive create (no ``force``) or an atomic replace (``force``), neither of which follows a link
+planted after the checks. A symbolic link as the directory *containing* the file is allowed and writes
+into the directory it points to: system paths such as macOS /tmp -> /private/tmp are links, and a
+directory link is the caller's own choice. Only the file itself is protected.
 
 Args: `path`="CapKit.xlsx", `force`=False
 

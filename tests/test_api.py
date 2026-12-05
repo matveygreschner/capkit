@@ -222,3 +222,60 @@ def test_optimize_mix_refuses_out_of_range_time_limit_and_horizon():
     for bad in (0, -3, 521, 1e6, 2.5, "10"):
         out = err("optimize_mix", json.dumps({"scenario": dict(sc, horizon_weeks=bad)}))
         assert "horizon_weeks" in out
+
+
+def test_workbook_exclusive_create_loses_a_race_without_overwriting(tmp_path, monkeypatch):
+    """A file that appears after the pre-check (the check-then-write race) is never overwritten without force."""
+    p = tmp_path / "r.xlsx"
+    real_open = open
+
+    def racing_open(file, mode="r", *a, **k):          # the rival creates the file just before our exclusive create
+        if str(file) == str(p) and "x" in mode:
+            p.write_bytes(b"rival")
+        return real_open(file, mode, *a, **k)
+    monkeypatch.setattr("builtins.open", racing_open)
+    with pytest.raises(ValueError, match="already exists"):
+        api.workbook(str(p))
+    monkeypatch.undo()
+    assert p.read_bytes() == b"rival"
+    assert [x.name for x in tmp_path.iterdir()] == ["r.xlsx"]        # scratch folder cleaned up
+
+
+def test_workbook_force_replaces_atomically_and_never_writes_through_a_link_planted_late(tmp_path, monkeypatch):
+    p, victim = tmp_path / "f.xlsx", tmp_path / "victim.bin"
+    victim.write_bytes(b"keep me")
+    api.workbook(str(p))
+    p.unlink()
+    p.symlink_to(victim)                                  # a link in place of the file: refused, victim untouched
+    with pytest.raises(ValueError, match="symbolic link"):
+        api.workbook(str(p), force=True)
+    assert victim.read_bytes() == b"keep me" and p.is_symlink()
+    p.unlink()
+    (tmp_path / "f.cells.json").unlink()
+    api.workbook(str(p))
+    assert api.workbook(str(p), force=True)["wrote"] == str(p) and not p.is_symlink()
+    assert sorted(x.name for x in tmp_path.iterdir()) == ["f.cells.json", "f.xlsx", "victim.bin"]
+
+
+def test_workbook_allows_a_symlinked_parent_directory_on_purpose(tmp_path):
+    """Documented rule: only the file is protected; a link as the containing folder (macOS /tmp) is followed."""
+    real = tmp_path / "real"
+    real.mkdir()
+    (tmp_path / "linkdir").symlink_to(real, target_is_directory=True)
+    api.workbook(str(tmp_path / "linkdir" / "w.xlsx"))
+    assert (real / "w.xlsx").stat().st_size > 10000 and (real / "w.cells.json").exists()
+    link_file = real / "l.xlsx"                           # but a link as the file itself is still refused
+    link_file.symlink_to(real / "gone.xlsx")
+    assert "symbolic link" in err("workbook", json.dumps({"path": str(tmp_path / "linkdir" / "l.xlsx"), "force": True}))
+
+
+def test_optimize_mix_time_limit_accepts_numpy_numbers_and_still_rejects_bool_str_none():
+    np = pytest.importorskip("numpy")
+    sc = {"horizon_weeks": 4, "starting_cash": 0, "operating_cash_flow": [0, 0, 0, 0]}
+    for ok_val in (np.int64(5), np.float64(5.0), np.float32(5.0), np.int32(5), 5, 5.0):
+        assert api.optimize_mix(sc, carries=(0,), sensitivity=False, time_limit=ok_val)
+    for bad in (np.bool_(True), True, "5", None):
+        with pytest.raises(ValueError, match="time_limit must be a number"):
+            api.optimize_mix(sc, time_limit=bad)
+    with pytest.raises(ValueError, match="at most 300"):
+        api.optimize_mix(sc, time_limit=np.int64(301))

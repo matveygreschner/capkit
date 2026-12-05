@@ -10,6 +10,12 @@
     sensitivity row carries `optimal`. Before, only `status` and `optimal` showed it.
   - `workbook` refuses a directory and refuses to overwrite the workbook or its `.cells.json` unless
     `force` is true. The CI and release workflows pass `"force": true` to rebuild the committed file.
+  - `workbook` no longer has a check-then-write race: files are built in a scratch folder beside the target,
+    then placed with an exclusive create (no `force`) or an atomic replace (`force`). A symbolic link as
+    the file is still refused. A symbolic link as the containing folder is allowed on purpose (macOS
+    `/tmp` is one) and writes into the folder it points to; this is now documented.
+  - `optimize_mix` accepts any real `time_limit` (numpy integers and floats as well as int and float);
+    true/false, strings and None are still refused.
   - `test_long_schedules_solve_quickly` measures CPU time instead of wall-clock time. It failed on a busy
     machine (10 to 13 s wall); the same solve is about 1 s of CPU and 0.6 s wall when the machine is idle,
     so no code speed-up was made.
