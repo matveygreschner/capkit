@@ -173,3 +173,28 @@ def test_after_tax_characters():
     for bad in (-0.1, 1.0, float("nan"), "0.3"):
         with pytest.raises(ValueError):
             compare.after_tax_cost(1000, "interest", bad)
+
+
+def test_workbook_command_refuses_a_directory_and_an_existing_file_unless_forced(tmp_path):
+    assert "is a directory" in err("workbook", json.dumps({"path": str(tmp_path)}))
+    p = tmp_path / "w.xlsx"
+    ok("workbook", json.dumps({"path": str(p)}))
+    first = p.read_bytes()
+    p.write_bytes(b"keep me")
+    assert "already exists" in err("workbook", json.dumps({"path": str(p)}))
+    assert p.read_bytes() == b"keep me"
+    assert ok("workbook", json.dumps({"path": str(p), "force": True}))["wrote"] == str(p)
+    assert p.read_bytes()[:2] == first[:2] and p.stat().st_size > 10000
+    # an existing map file beside a new workbook is protected too
+    q = tmp_path / "x.xlsx"
+    (tmp_path / "x.cells.json").write_text("{}")
+    assert "x.cells.json" in err("workbook", json.dumps({"path": str(q)})) and not q.exists()
+
+
+def test_optimize_mix_refuses_out_of_range_time_limit_and_horizon():
+    sc = {"horizon_weeks": 4, "starting_cash": 0, "operating_cash_flow": [0, 0, 0, 0]}
+    for bad in (0, -1, 300.5, 1e9):
+        assert "time_limit" in err("optimize_mix", json.dumps({"scenario": sc, "time_limit": bad}))
+    for bad in (0, -3, 521, 1e6, 2.5, "10"):
+        out = err("optimize_mix", json.dumps({"scenario": dict(sc, horizon_weeks=bad)}))
+        assert "horizon_weeks" in out

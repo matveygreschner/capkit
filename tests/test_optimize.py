@@ -181,3 +181,28 @@ def test_infeasible_reported_cleanly():
     sc = variant(cash_floor=1_000_000)
     r = optimize(sc)
     assert not r["optimal"] and "floor" in r["message"]
+
+
+def test_a_solve_stopped_at_the_time_limit_is_flagged_everywhere(monkeypatch):
+    import capkit.optimize.report as rep
+    real = rep.solve
+
+    def stopped(m, time_limit=60.0, **kw):
+        r = real(m, time_limit=time_limit, **kw)
+        if r["x"] is None:
+            return r
+        return dict(r, status=1, optimal=False, label="time limit reached: best plan found, NOT proven optimal")
+
+    monkeypatch.setattr(rep, "solve", stopped)
+    out = run(SAFE, carries=(0,), sensitivity=True, time_limit=5)
+    assert out["results"]["H=0"]["optimal"]["optimal"] is False
+    assert out["results"]["H=0"]["summary"][0].startswith("CAUTION") and "NOT proven optimal" in out["results"]["H=0"]["summary"][0]
+    assert out["warnings"] and all("NOT proven optimal" in w for w in out["warnings"])
+    assert any(w.startswith("plan at H=0") for w in out["warnings"])
+    assert all(r["optimal"] is False for r in out["sensitivity"]["rows"])
+
+
+def test_a_proven_optimal_run_has_no_warnings():
+    out = run(SAFE, carries=(0,), sensitivity=False)
+    assert out["warnings"] == [] and out["results"]["H=0"]["optimal"]["optimal"] is True
+    assert not out["results"]["H=0"]["summary"][0].startswith("CAUTION")

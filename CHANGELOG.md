@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Audit low findings (experimental optimizer and workbook command):
+  - `optimize_mix` refuses `time_limit` above 300 seconds (per solve) or not above 0, and `horizon_weeks`
+    outside 1 to 520, with an error that names the argument.
+  - `optimize_mix` results now have a `warnings` list. A solve that stops at its time limit is named there
+    (plan, baseline or floor-sensitivity row), the first `summary` line starts with "CAUTION", and each
+    sensitivity row carries `optimal`. Before, only `status` and `optimal` showed it.
+  - `workbook` refuses a directory and refuses to overwrite the workbook or its `.cells.json` unless
+    `force` is true. The CI and release workflows pass `"force": true` to rebuild the committed file.
+  - `test_long_schedules_solve_quickly` measures CPU time instead of wall-clock time. It failed on a busy
+    machine (10 to 13 s wall); the same solve is about 1 s of CPU and 0.6 s wall when the machine is idle,
+    so no code speed-up was made.
+
 - California SB 362: the disclosure rules now cover Fin. Code 22806, in force January 1, 2026. Any rate or
   charge a provider states must come with the APR, and "interest" and "rate" must not mislead. The CA citation
   is now 22800-22807.

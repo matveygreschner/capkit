@@ -59,7 +59,7 @@ python scripts/capkit_cli.py evaluate_mix '{"scenario": {...}, "plan": {...}}'  
    Use the `sensitivity` rows, which are actual re-solves with the floor moved, not shadow prices.
 4. **The APR of each chosen source**, from the financing-true-cost skill's `true_cost` command.
 5. **Checks:** confirm `check.feasible` is true and that the re-priced terminal value equals the
-   objective. If the status is not `optimal`, say "best plan found, not proven optimal".
+   objective. If the status is not `optimal`, or `warnings` is not empty, say "best plan found, not proven optimal".
 6. **Assumptions** (from the output): weekly grid, one prepayment per offer, fixed MCA debits. For a
    split-percentage MCA, stress-test the sales.
 
