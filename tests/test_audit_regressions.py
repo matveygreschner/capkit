@@ -205,18 +205,20 @@ def test_semimonthly_fifteenth_and_month_end_measures_the_same_in_30_and_31_day_
 
 # ---------------------------------------------------------------- skill red-team (overnight)
 def test_long_schedules_solve_quickly():
+    # CPU time, not wall clock: the solve is ~1 s of CPU on an idle machine, but wall time stretches 10x or
+    # more when other jobs share the machine. A real slowdown still shows up as CPU time.
     import time
 
     from capkit import api
-    t = time.perf_counter()
+    t = time.process_time()
     r = api.true_cost({"type": "mca_fixed", "advance": 50000, "factor_rate": 1.0001, "payment": 2.6,
                        "frequency": "business_day", "funding_date": "2027-01-04"})
-    assert len(r["schedule"]) > 19000 and time.perf_counter() - t < 8
-    t = time.perf_counter()
+    assert len(r["schedule"]) > 19000 and time.process_time() - t < 8
+    t = time.process_time()
     with pytest.raises(ValueError, match="does not repay"):
         api.true_cost({"type": "mca_split", "advance": 50000, "factor_rate": 1.3, "holdback": 0.1,
                        "sales": [3.4], "frequency": "month"})
-    assert time.perf_counter() - t < 3
+    assert time.process_time() - t < 3
 
 
 def test_hostile_sizes_are_refused_and_errors_are_truncated(capsys):
