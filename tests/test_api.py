@@ -191,6 +191,30 @@ def test_workbook_command_refuses_a_directory_and_an_existing_file_unless_forced
     assert "x.cells.json" in err("workbook", json.dumps({"path": str(q)})) and not q.exists()
 
 
+def test_workbook_command_refuses_a_symbolic_link_even_a_dangling_one(tmp_path):
+    victim = tmp_path / "victim.xlsx"
+    link = tmp_path / "link.xlsx"
+    link.symlink_to(victim)                      # dangling: the target does not exist yet
+    for force in (False, True):
+        assert "symbolic link" in err("workbook", json.dumps({"path": str(link), "force": force}))
+        assert not victim.exists()
+    victim.write_bytes(b"keep me")               # a link to an existing file is refused too
+    assert "symbolic link" in err("workbook", json.dumps({"path": str(link), "force": True}))
+    assert victim.read_bytes() == b"keep me"
+    cells = tmp_path / "c.cells.json"            # and so is a symlinked map file beside a new workbook
+    cells.symlink_to(tmp_path / "gone.json")
+    assert "symbolic link" in err("workbook", json.dumps({"path": str(tmp_path / "c.xlsx")}))
+    assert not (tmp_path / "gone.json").exists()
+
+
+def test_optimize_mix_time_limit_error_shows_the_real_value_and_direct_calls_reject_non_numbers():
+    sc = {"horizon_weeks": 4, "starting_cash": 0, "operating_cash_flow": [0, 0, 0, 0]}
+    assert "300.0001" in err("optimize_mix", json.dumps({"scenario": sc, "time_limit": 300.0001}))
+    for bad in (True, False, "5", None, [1]):
+        with pytest.raises(ValueError, match="time_limit must be a number"):
+            api.optimize_mix(sc, time_limit=bad)
+
+
 def test_optimize_mix_refuses_out_of_range_time_limit_and_horizon():
     sc = {"horizon_weeks": 4, "starting_cash": 0, "operating_cash_flow": [0, 0, 0, 0]}
     for bad in (0, -1, 300.5, 1e9):

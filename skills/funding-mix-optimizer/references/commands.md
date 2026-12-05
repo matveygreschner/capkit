@@ -50,7 +50,8 @@ Args: `discount`=0.02, `discount_days`=10, `net_days`=30
 ## `workbook`
 
 Generate the formula-driven Excel / Google Sheets workbook (and a .cells.json map beside it).
-Refuses a directory, and refuses to replace an existing file unless ``force`` is true.
+Refuses a directory or a symbolic link (even a dangling one), and refuses to replace an existing file
+unless ``force`` is true.
 
 Args: `path`="CapKit.xlsx", `force`=False
 

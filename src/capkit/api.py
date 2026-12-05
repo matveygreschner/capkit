@@ -169,8 +169,10 @@ def optimize_mix(scenario: dict, carries: Sequence[int] = (0, 52), sensitivity: 
     ``time_limit`` is seconds per solve, above 0 and at most 300. ``scenario.horizon_weeks`` is at most 520.
     If any solve stops at its time limit, the result's ``warnings`` say so and the plan is labelled
     "NOT proven optimal"."""
+    if not _is_num(time_limit):
+        raise ValueError(f"time_limit must be a number of seconds, got {_kind(time_limit)}")
     if not 0 < time_limit <= MAX_TIME_LIMIT:
-        raise ValueError(f"time_limit must be above 0 and at most {MAX_TIME_LIMIT:g} seconds (per solve), got {time_limit:g}")
+        raise ValueError(f"time_limit must be above 0 and at most {MAX_TIME_LIMIT:g} seconds (per solve), got {time_limit!r}")
     weeks = scenario.get("horizon_weeks") if isinstance(scenario, dict) else None
     if weeks is not None and not (_is_num(weeks) and float(weeks).is_integer() and 1 <= weeks <= MAX_HORIZON_WEEKS):
         raise ValueError(f"scenario.horizon_weeks must be a whole number from 1 to {MAX_HORIZON_WEEKS}, got {_kind(weeks)}"
@@ -239,13 +241,16 @@ def prime_rate():
 
 def workbook(path: str = "CapKit.xlsx", force: bool = False):
     """Generate the formula-driven Excel / Google Sheets workbook (and a .cells.json map beside it).
-    Refuses a directory, and refuses to replace an existing file unless ``force`` is true."""
+    Refuses a directory or a symbolic link (even a dangling one), and refuses to replace an existing file
+    unless ``force`` is true."""
     from pathlib import Path
 
     from .excel.builder import build_workbook
     target = Path(path)
     cells = target.with_suffix(".cells.json")
     for p in (target, cells):
+        if p.is_symlink():
+            raise ValueError(f"path must be a regular file, but {str(p)!r} is a symbolic link")
         if p.is_dir():
             raise ValueError(f"path must be a file, but {str(p)!r} is a directory")
         if p.exists() and not force:

@@ -6,7 +6,7 @@ SBA 7(a) proceeds generally cannot refinance it.
 
 | Field | Meaning |
 |---|---|
-| `horizon_weeks` | T, from 4 to 52 (13 is typical) |
+| `horizon_weeks` | T, a whole number of weeks from 1 to 520 (13 is typical) |
 | `starting_cash` | Cash today (week 0) |
 | `cash_floor` | Minimum cash every week: one number, or a list of T values |
 | `revenue` | Weekly revenue used by the affordability limit: one number or T values |
