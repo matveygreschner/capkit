@@ -64,7 +64,10 @@ The model maximizes:
 ## How a plan is checked
 
 - **Solver.** HiGHS, through `scipy.optimize.milp`, with a relative gap of 1e-9. If the time limit is
-  hit, the result is labelled "not proven optimal".
+  hit, the result is labelled "not proven optimal": `status` says so, `optimal` is false, the first
+  line of `summary` starts with "CAUTION", and the top-level `warnings` list names every solve (plan,
+  baseline, floor sensitivity) that was stopped. `time_limit` is per solve, above 0 and at most 300
+  seconds; `horizon_weeks` is at most 520.
 - **Re-pricing check** (`capkit.verify.reprice`). It rebuilds every cash flow from the offer
   terms without reading the matrix. It does share the offer-expansion and invoice code with the
   model, so it is a cross-check, not a fully independent implementation:

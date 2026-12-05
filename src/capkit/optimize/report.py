@@ -66,19 +66,30 @@ def _describe(plan, info_offers=None):
     return lines
 
 
+def _warn(warnings: list, what: str, r: dict) -> None:
+    """Record every solve that is not proven optimal (infeasible is a finding, not a stopped solve)."""
+    if not r.get("optimal") and r.get("status") != "infeasible":
+        warnings.append(f"{what}: {r.get('status')}")
+
+
 def run(scenario: dict, carries=(0, 52), sensitivity: bool = True, time_limit: float = 60.0) -> dict:
     """Full report: optimal plan at each post-horizon carry H, the baseline, savings, and the effect of
     moving the cash floor (parametric re-solves, not shadow prices)."""
     out: Dict[str, Any] = {"scenario": scenario.get("name"), "results": {}}
+    warnings: list = []
     base_force = (scenario.get("baseline") or {}).get("force")
     for H in carries:
         best = optimize(scenario, H=H, time_limit=time_limit)
-        entry = {"optimal": best}
+        _warn(warnings, f"plan at H={H}", best)
+        entry: Dict[str, Any] = {"optimal": best}
         if best.get("objective") is not None:
             entry["summary"] = _describe(best["plan"])
+            if not best["optimal"]:
+                entry["summary"].insert(0, f"CAUTION, {best['status']}.")
         if base_force and best.get("objective") is not None:
             base = optimize(scenario, H=H, force=base_force, time_limit=time_limit)
             entry["baseline"] = base
+            _warn(warnings, f"baseline at H={H}", base)
             if base.get("objective") is not None:
                 entry["saving_vs_baseline"] = best["objective"] - base["objective"]
         out["results"][f"H={H}"] = entry
@@ -93,11 +104,13 @@ def run(scenario: dict, carries=(0, 52), sensitivity: bool = True, time_limit: f
             else:
                 sc["cash_floor"] = max(0.0, float(fl) + delta)
             r = optimize(sc, H=0, time_limit=time_limit)
-            sens.append({"cash_floor_change": delta,
+            _warn(warnings, f"floor sensitivity {delta:+d}", r)
+            sens.append({"cash_floor_change": delta, "optimal": r.get("optimal", False),
                          "terminal_change": None if r.get("objective") is None else r["objective"] - base_obj})
         out["sensitivity"] = {"what": "re-solve with the cash floor moved; actual change in terminal net "
                                       "position (captures jumps when the set of offers changes)",
                               "rows": sens}
+    out["warnings"] = warnings
     out["assumptions"] = [
         "Terminal net position values every balance still open at the horizon at its payoff amount (H=0); "
         "H=52 also carries each open balance one more year at its own rate.",

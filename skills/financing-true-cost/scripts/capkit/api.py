@@ -13,6 +13,7 @@ from __future__ import annotations
 import inspect
 import json
 import math
+import numbers
 import sys
 from datetime import date
 from typing import Any, Callable, Dict, Optional, Sequence
@@ -26,6 +27,8 @@ from .calendar import parse
 
 MAX_FLOWS = 25_000      # room for products.MAX_PERIODS payments plus advances
 MAX_OFFERS = 25
+MAX_TIME_LIMIT = 300.0  # seconds per solve; one optimize_mix runs up to len(carries) + baselines + 4 solves
+MAX_HORIZON_WEEKS = 520  # ten years of weekly columns
 MAX_ERROR = 300         # characters of an error message echoed back (inputs can be hostile)
 
 
@@ -163,7 +166,19 @@ def check_disclosure(disclosed_apr: float, funding_provided: float, total_owed: 
 def optimize_mix(scenario: dict, carries: Sequence[int] = (0, 52), sensitivity: bool = True, time_limit: float = 60.0):
     """Cheapest funding mix for a weekly cash forecast (needs scipy >= 1.9). See examples/bakery.json for
     the scenario format. Reports the plan at post-horizon carries H=0 and H=52, the saving versus the
-    scenario's baseline, floor sensitivity, and an independent re-pricing check of every plan."""
+    scenario's baseline, floor sensitivity, and an independent re-pricing check of every plan.
+    ``time_limit`` is seconds per solve, above 0 and at most 300. ``scenario.horizon_weeks`` is at most 520.
+    If any solve stops at its time limit, the result's ``warnings`` say so and the plan is labelled
+    "NOT proven optimal"."""
+    if not _is_real(time_limit):        # any real number (int, float, numpy int/float), never true/false
+        raise ValueError(f"time_limit must be a number of seconds, got {_kind(time_limit)}")
+    time_limit = float(time_limit)
+    if not 0 < time_limit <= MAX_TIME_LIMIT:
+        raise ValueError(f"time_limit must be above 0 and at most {MAX_TIME_LIMIT:g} seconds (per solve), got {time_limit!r}")
+    weeks = scenario.get("horizon_weeks") if isinstance(scenario, dict) else None
+    if weeks is not None and not (_is_num(weeks) and float(weeks).is_integer() and 1 <= weeks <= MAX_HORIZON_WEEKS):
+        raise ValueError(f"scenario.horizon_weeks must be a whole number from 1 to {MAX_HORIZON_WEEKS}, got {_kind(weeks)}"
+                         + (f" {weeks}" if _is_num(weeks) else ""))
     from .optimize.report import run
     return run(scenario, tuple(carries), sensitivity, time_limit)
 
@@ -226,10 +241,51 @@ def prime_rate():
     return pr()
 
 
-def workbook(path: str = "CapKit.xlsx"):
-    """Generate the formula-driven Excel / Google Sheets workbook."""
+def workbook(path: str = "CapKit.xlsx", force: bool = False):
+    """Generate the formula-driven Excel / Google Sheets workbook (and a .cells.json map beside it).
+    Refuses a directory or a symbolic link (even a dangling one), and refuses to replace an existing file
+    unless ``force`` is true. The files are built in a scratch folder beside the target and then placed with
+    an exclusive create (no ``force``) or an atomic replace (``force``), neither of which follows a link
+    planted after the checks. A symbolic link as the directory *containing* the file is allowed and writes
+    into the directory it points to: system paths such as macOS /tmp -> /private/tmp are links, and a
+    directory link is the caller's own choice. Only the file itself is protected."""
+    import os
+    import shutil
+    import tempfile
+    from pathlib import Path
+
     from .excel.builder import build_workbook
-    build_workbook(path)
+    target = Path(path)
+    cells = target.with_suffix(".cells.json")
+
+    def check(p: Path):
+        if p.is_symlink():
+            raise ValueError(f"path must be a regular file, but {str(p)!r} is a symbolic link")
+        if p.is_dir():
+            raise ValueError(f"path must be a file, but {str(p)!r} is a directory")
+        if p.exists() and not force:
+            raise ValueError(f"{str(p)!r} already exists; pass force: true to overwrite it")
+
+    for p in (target, cells):
+        check(p)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    scratch = Path(tempfile.mkdtemp(prefix=".capkit-wb-", dir=target.parent))
+    try:
+        built = scratch / target.name
+        build_workbook(built)
+        for src, dest in ((built, target), (built.with_suffix(".cells.json"), cells)):
+            if force:
+                check(dest)                   # a link may only be refused, never replaced through
+                os.replace(src, dest)         # atomic; replaces the name itself, never a link's target
+            else:
+                try:
+                    with open(src, "rb") as fin, open(dest, "xb") as fout:   # O_CREAT|O_EXCL: fails on any
+                        shutil.copyfileobj(fin, fout)                        # existing name, link included
+                except FileExistsError:
+                    check(dest)
+                    raise ValueError(f"{str(dest)!r} already exists; pass force: true to overwrite it") from None
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
     return {"wrote": path}
 
 
@@ -292,6 +348,10 @@ def _kind(v) -> str:
         return "a number"
     names: Dict[type, str] = {str: "a string", list: "a list", dict: "an object"}
     return names.get(type(v), type(v).__name__)
+
+
+def _is_real(v) -> bool:
+    return isinstance(v, numbers.Real) and not isinstance(v, bool)
 
 
 def _is_num(v) -> bool:

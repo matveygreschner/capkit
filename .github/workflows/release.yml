@@ -24,7 +24,7 @@ jobs:
       - run: python scripts/build_skills.py
       - name: Regenerate and verify the workbook that ships
         run: |
-          PYTHONPATH=src python -m capkit workbook '{"path": "workbook/CapKit.xlsx"}'
+          PYTHONPATH=src python -m capkit workbook '{"path": "workbook/CapKit.xlsx", "force": true}'
           python scripts/verify_workbook.py workbook/CapKit.xlsx --fuzz 10
       - name: Checksums
         run: |

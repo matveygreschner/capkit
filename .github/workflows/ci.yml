@@ -26,7 +26,7 @@ jobs:
           python -m coverage report --include=src/capkit/apr.py,src/capkit/disclosures.py --fail-under=94
       - name: Rebuild workbook and verify it against the engine (fuzzed)
         run: |
-          PYTHONPATH=src python -m capkit workbook '{"path": "workbook/CapKit.xlsx"}'
+          PYTHONPATH=src python -m capkit workbook '{"path": "workbook/CapKit.xlsx", "force": true}'
           python scripts/verify_workbook.py workbook/CapKit.xlsx --fuzz 10
       - name: Skills are valid and in sync with src/
         run: python scripts/build_skills.py --check

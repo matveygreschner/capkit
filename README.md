@@ -50,7 +50,10 @@ PYTHONPATH=src python -m capkit true_cost '{"offer": {"type": "mca_fixed", "adva
 | [`workbook/CapKit.xlsx`](workbook/CapKit.xlsx) | The core calculations as portable spreadsheet formulas (Excel, Google Sheets) |
 
 A merchant-side remittance and reconciliation audit for MCAs is in development. A funding-mix
-optimizer (`src/capkit/optimize`) is experimental and not included in releases.
+optimizer (`src/capkit/optimize`) is experimental and not included in releases. Its result carries a
+`warnings` list: if any solve stopped at its time limit (`time_limit` is capped at 300 seconds per solve,
+`horizon_weeks` at 520), the plan is labelled "NOT proven optimal" and the warnings name which one. The
+`workbook` command refuses a directory and will not overwrite an existing file unless `"force": true`.
 
 Skills install by uploading the zip in Claude (Settings → Capabilities → Skills) or unzipping into
 `~/.claude/skills/`. They need Python 3.9+.
