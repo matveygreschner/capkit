@@ -159,7 +159,7 @@ def test_prime_rate_skips_missing_observations(monkeypatch):
     monkeypatch.setattr(live.urllib.request, "urlopen", fake)
     r = ok("prime_rate")
     assert r["value"] == pytest.approx(0.0725) and r["date"] == "2027-01-05"
-    assert seen["url"].endswith("id=DPRIME") and seen["ua"] == "capkit"
+    assert seen["url"].endswith("id=DPRIME") and seen["ua"] is None   # FRED hangs on "capkit"; urllib sends its own
     monkeypatch.setattr(live.urllib.request, "urlopen", lambda req, timeout: _Resp(b"d,SOFR\n2027-01-04,.\n"))
     with pytest.raises(ValueError, match="no observations"):
         live.sofr()
