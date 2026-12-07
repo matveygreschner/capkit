@@ -9,7 +9,7 @@ FRED = "https://fred.stlouisfed.org/graph/fredgraph.csv?id={series}"
 
 
 def latest(series: str, timeout: float = 15.0) -> dict:
-    req = urllib.request.Request(FRED.format(series=series), headers={"User-Agent": "capkit"})
+    req = urllib.request.Request(FRED.format(series=series))   # no custom User-Agent: FRED never answers "capkit" (seen 2026-12-06)
     with urllib.request.urlopen(req, timeout=timeout) as r:
         rows = list(csv.reader(io.StringIO(r.read().decode())))
     for d, v in reversed(rows[1:]):
