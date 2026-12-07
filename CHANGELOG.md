@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-- Live Prime and SOFR rates work again. FRED had stopped answering requests that named themselves "capkit", so
-  every fetch timed out; CapKit now sends Python's default User-Agent.
+- Live Prime and SOFR rates work again. FRED was timing out on the User-Agent "capkit", seen 2026-12-06;
+  CapKit now sends Python's default User-Agent.
 - California SB 362: the disclosure rules now cover Fin. Code 22806, in force January 1, 2026. Any rate or
   charge a provider states must come with the APR, and "interest" and "rate" must not mislead. The CA citation
   is now 22800-22807.
